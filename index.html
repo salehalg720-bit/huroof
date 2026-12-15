@@ -342,7 +342,7 @@ function bubblesScreen(){
  <div class="meter" id="mt">${Array.from({length:NEED},()=>'<i></i>').join('')}</div>
  <div class="pond" id="pond"></div>`);
  say('bub_intro');
- const pond=$('pond');const POOL=['ا','أ','إ','ا','أ','ب','ل','ت','ن','ك','١'];
+ const pond=$('pond');const POOL=['ا','أ','إ','ا','أ','ب','ل','ت','ن','ك','م'];
  function spawn(){if(my!==session||got>=NEED)return;
   const L=POOL[Math.random()*POOL.length|0];const b=document.createElement('div');b.className='bb';b.textContent=L;
   const W=pond.clientWidth;b.style.left=(8+Math.random()*(W-100))+'px';b.style.top='430px';pond.appendChild(b);
