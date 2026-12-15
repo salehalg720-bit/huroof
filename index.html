@@ -128,7 +128,7 @@ html,body{margin:0;height:100%;background:var(--cream);color:var(--navy);font-fa
 <canvas id="confetti"></canvas>
 <script>
 "use strict";
-const A=n=>`assets/${n}.webp`;
+const A=n=>`assets/${n}.png`;
 const IMG={rabbit:'1f407',lion:'1f981',pine:'1f34d',octo:'1f419',ear:'1f442',duck:'1f986',apple:'1f34e',fish:'1f41f',cat:'1f408',banana:'1f34c',owl:'1f989',star:'2b50',trophy:'1f3c6',lock:'1f512',house:'1f3e0',spark:'2728',tree:'1f333',finger:'1f446',carrot:'1f955',search:'1f50d',mic:'1f3a4',book:'1f4d6',game:'1f3ae',target:'1f3af'};
 const W_ALIF_ALL=[{w:'أرنب',i:'rabbit'},{w:'أسد',i:'lion'},{w:'أناناس',i:'pine'},{w:'أخطبوط',i:'octo'},{w:'أُذُن',i:'ear'},{w:'إِصْبَع',i:'finger'}];
 const WID={'أرنب':'w_arnab','أسد':'w_asad','أناناس':'w_ananas','أخطبوط':'w_akhtaboot','أُذُن':'w_udhun','إِصْبَع':'w_isba','بطّة':'w_batta','تفّاحة':'w_tuffaha','سمكة':'w_samaka','قطّة':'w_qitta','موز':'w_mawz'};
@@ -314,7 +314,7 @@ function songScreen(){
   navigator.mediaDevices.getUserMedia({audio:true}).then(st=>{box.st=st;const mr=new MediaRecorder(st);box.mr=mr;mr.ondataavailable=e=>box.chunks.push(e.data);mr.start()}).catch(()=>{});return box}catch(e){return null}}
  function stopRec(box,idx){return new Promise(res=>{if(!box||!box.mr)return res(false);box.mr.onstop=()=>{try{box.st.getTracks().forEach(t=>t.stop());if(myVoice[idx])URL.revokeObjectURL(myVoice[idx]);myVoice[idx]=URL.createObjectURL(new Blob(box.chunks,{type:box.mr.mimeType||'audio/webm'}));res(true)}catch(e){res(false)}};try{box.mr.stop()}catch(e){res(false)}})}
  function listen(){if(listening)return;
-  if(!DICT){sfx.tap();showJudge();return}
+  if(!DICT){sfx.tap();listenNative();return}
   hush();let txt='';listening=true;const idx=k;const offF=DICT.onFinal(e=>{txt+=e.text});const offP=DICT.onPartial(e=>{if(e.text)$('heard').textContent='سمعت: '+e.text});
   const p=DICT.start({language:'ar'});const rec=startRec();
   $('mic').textContent='👂 أسمعك… تكلّم';$('heard').textContent='';
@@ -324,6 +324,21 @@ function songScreen(){
     const ok=heardOk(t,ECHO[k].k);if(t)logSpeech(ECHO[k],t,ok);const r=t?letterDiff(t,ECHO[k].k):null;const hz=!t||!r||r.subs.some(x=>x.exp==='ء'||x.exp==='?');if(ok)pass();else retry(hasRec,hz)},2800)})
    .catch(async()=>{await stopRec(rec,idx);reset();if(my===session)showJudge()});
  }
+ async function listenNative(){if(listening)return;listening=true;hush();const idx=k;let txt='';
+  const done=()=>{listening=false;if($('mic'))$('mic').textContent='🎤 قُلْها أنت'};
+  let st=null,mr=null;const chunks=[];
+  try{if(navigator.mediaDevices&&window.MediaRecorder){$('mic').textContent='⏳ لحظة…';st=await navigator.mediaDevices.getUserMedia({audio:true});mr=new MediaRecorder(st);mr.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};mr.start()}}catch(e){st=null;mr=null}
+  if(my!==session||idx!==k){try{st&&st.getTracks().forEach(t=>t.stop())}catch(e){}done();return}
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let sr=null;
+  if(SR){try{sr=new SR();sr.lang='ar-SA';sr.interimResults=true;sr.continuous=false;sr.onresult=e=>{let t='';for(const r of e.results)t+=r[0].transcript;txt=t;if(t)$('heard').textContent='سمعت: '+t};sr.onerror=()=>{};sr.start()}catch(e){sr=null}}
+  if(!mr&&!sr){done();$('heard').textContent='المايك مقفل… فعّل إذن المايك للموقع من إعدادات المتصفح';showJudge();return}
+  $('mic').textContent='👂 أسمعك… تكلّم';$('heard').textContent='';
+  await sleep(3200);try{sr&&sr.stop()}catch(e){}await sleep(600);
+  let hasRec=false;if(mr){hasRec=await new Promise(res=>{mr.onstop=()=>{try{st.getTracks().forEach(t=>t.stop());if(!chunks.length)return res(false);if(myVoice[idx])URL.revokeObjectURL(myVoice[idx]);myVoice[idx]=URL.createObjectURL(new Blob(chunks,{type:mr.mimeType||'audio/mp4'}));res(true)}catch(e){res(false)}};try{mr.stop()}catch(e){res(false)}})}
+  done();if(my!==session||idx!==k)return;const t=txt.trim();
+  if(hasRec)$('cmp').classList.remove('hidden');
+  if(!t){$('heard').textContent=hasRec?'اضغط «صوتك» واسمع نفسك، وقارنه بصوت مريم':'ما سمعت شي… قرّب من المايك وتكلّم بصوت أعلى';showJudge();return}
+  const ok=heardOk(t,ECHO[k].k);logSpeech(ECHO[k],t,ok);const r=letterDiff(t,ECHO[k].k);const hz=!r||r.subs.some(x=>x.exp==='ء'||x.exp==='?');if(ok)pass();else retry(hasRec,hz)}
  async function retry(hasRec,hz){tries++;sfx.soft();shakeEl($('wc'));$('pj').classList.add('hidden');if(hz)$('mouthBtn').classList.remove('hidden');
   if(tries>=3){showJudge();return}
   const g=AG[agI++%AG.length];await setGuide(g[0],g[1]);if(my!==session)return;
