@@ -245,6 +245,19 @@ function storyScreen(){
  show(0);
 }
 /* ---------- 1ب) قبعة ألِف السحرية: الأشكال والأصوات ---------- */
+
+const LIPS={
+ v_a:{rx:30,ry:22,t:'افتحْ فمَك'},
+ v_u:{rx:13,ry:13,t:'دوِّرْ شفتَيك'},
+ v_i:{rx:34,ry:7,t:'ابتسمْ'},
+ v_aa:{rx:30,ry:22,t:'افتحْ فمَك ومُدَّ الصوت',long:1}};
+const mouthSvg=a=>{const m=LIPS[a];if(!m)return'';return `<div style="display:flex;align-items:center;gap:8px;justify-content:center;margin-top:4px">
+<svg width="${m.long?120:84}" height="64" viewBox="0 0 ${m.long?120:84} 64" aria-hidden="true">
+<ellipse cx="42" cy="32" rx="${m.rx+9}" ry="${m.ry+9}" fill="#f4a29a"/>
+<ellipse cx="42" cy="32" rx="${m.rx}" ry="${m.ry}" fill="#7a2e2a"/>
+${m.ry>15?`<ellipse cx="42" cy="${32+m.ry*0.45}" rx="${m.rx*0.55}" ry="${m.ry*0.35}" fill="#e2626b"/>`:''}
+${m.long?`<path d="M88 32h24m-7-7l7 7-7 7" stroke="var(--coral)" stroke-width="4" fill="none" stroke-linecap="round"/>`:''}
+</svg><span style="font-size:16px;color:#8a7f72">${m.t}</span></div>`};
 const SND=[{g:'أَ',a:'v_a',w:'أَرْنَب',i:'rabbit',n:'فتحة'},{g:'أُ',a:'v_u',w:'أُذُن',i:'ear',n:'ضمّة'},{g:'إِ',a:'v_i',w:'إِصْبَع',i:'finger',n:'كسرة'},{g:'مَا',a:'v_aa',w:'ماما',i:null,n:'مدّ'}];
 const glyph=(g,sz)=>`<span style="display:inline-block;font-size:${sz}px;line-height:1.75;padding-top:.12em">${g==='مَا'?'م<span style="color:var(--coral)">َا</span>':`<span style="color:var(--coral)">${g}</span>`}</span>`;
 const SHAPES=[
@@ -264,7 +277,7 @@ function shapesScreen(){
  <button class="btn sky" id="hs">🔊 اسمع الصوت</button>
  <button class="btn" id="nx">التالي ←</button>`);
  function big(i){const p=SHAPES[i];if(p.s===null)return p.big;const x=SND[p.s];
-  return `${glyph(x.g,110)}<div style="font-size:30px;margin-top:2px">${x.i?`<img src="${A(IMG[x.i])}" style="width:56px;height:56px;vertical-align:middle;margin-left:8px">`:''}${x.w}</div><div style="font-size:17px;color:#8a7f72">${x.n}</div>`}
+  return `${glyph(x.g,110)}<div style="font-size:30px;margin-top:2px">${x.i?`<img src="${A(IMG[x.i])}" style="width:56px;height:56px;vertical-align:middle;margin-left:8px">`:''}${x.w}</div><div style="font-size:17px;color:#8a7f72">${x.n}</div>${mouthSvg(x.a)}`}
  async function show(i){k=i;$('gbig').innerHTML=big(i);$('cap').innerHTML=SHAPES[i].t;
   [...$('dots').children].forEach((d,j)=>d.className=j===i?'on':'');
   $('hs').classList.toggle('hidden',SHAPES[i].s===null&&i!==SHAPES.length-1);
