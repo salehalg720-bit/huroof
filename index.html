@@ -172,6 +172,8 @@ function award(id,n){S.stars[id]=Math.max(S.stars[id]||0,n);S.done[id]=true;save
 /* ---------- المحطات ---------- */
 const STATIONS=[
  {id:'story',nm:'القصة',sub:'ألِف الطويل والأرنب الضايع',ic:IMG.book},
+ {id:'shapes',nm:'قبعة ألِف السحرية',sub:'أشكال الألِف وأصواتها',ic:IMG.star},
+ {id:'sounds',nm:'تمرين الأصوات',sub:'اسمع الصوت واختر شكله',ic:IMG.game},
  {id:'pics',nm:'لعبة الصور',sub:'وش يبدأ بالألِف؟',ic:IMG.search},
  {id:'song',nm:'اسمع وردّد',sub:'قُلها صح مع فهيم',ic:IMG.mic},
  {id:'bubbles',nm:'لعبة الفقاعات',sub:'افقع كل ألِف',ic:IMG.spark},
@@ -241,6 +243,64 @@ function storyScreen(){
  $('rep').onclick=()=>{sfx.tap();show(k)};
  $('nx').onclick=()=>{sfx.tap();if(my!==session)return;if(k<STORY.length-1)show(k+1);else{award('story',3);sfx.star();celebrate();goNext()}};
  show(0);
+}
+/* ---------- 1ب) قبعة ألِف السحرية: الأشكال والأصوات ---------- */
+const SND=[{g:'أَ',a:'v_a',w:'أَرْنَب',i:'rabbit',n:'فتحة'},{g:'أُ',a:'v_u',w:'أُذُن',i:'ear',n:'ضمّة'},{g:'إِ',a:'v_i',w:'إِصْبَع',i:'finger',n:'كسرة'},{g:'مَا',a:'v_aa',w:'ماما',i:null,n:'مدّ'}];
+const glyph=(g,sz)=>`<span style="display:inline-block;font-size:${sz}px;line-height:1.75;padding-top:.12em">${g==='مَا'?'م<span style="color:var(--coral)">َا</span>':`<span style="color:var(--coral)">${g}</span>`}</span>`;
+const SHAPES=[
+ {t:'ألِفٌ عندَهُ قبّعةٌ سحريّة اسمُها <b>الهمزة</b> ء. وكلّما غيّرَ مكانَها، خرجَ صوتٌ جديد!',big:'<span style="font-size:120px">ا</span><span style="font-size:70px;color:var(--coral);margin-right:14px">ء</span>',s:null},
+ {t:'الهمزةُ <b>فوق</b>، وفوقَها خطٌّ صغير اسمُهُ <b>فتحة</b>. صوتُها: <b>أَ</b> … أَرْنَب',s:0},
+ {t:'الهمزةُ <b>فوق</b>، ومعها واوٌ صغيرة اسمُها <b>ضمّة</b>. صوتُها: <b>أُ</b> … أُذُن',s:1},
+ {t:'الهمزةُ <b>تحت</b>، وتحتَها خطٌّ صغير اسمُهُ <b>كسرة</b>. صوتُها: <b>إِ</b> … إِصْبَع',s:2},
+ {t:'وإذا جاءَ ألِفٌ في <b>وسطِ الكلمة</b> بلا قبّعة، يمُدُّ الصوت: <b>مَا</b> … ماما',s:3},
+ {t:'أحسنت! عرفتَ أصواتَ الألِف: <b>أَ أُ إِ</b> والمدّ <b>ا</b>. هيّا نتمرّن!',big:`<div style="display:flex;flex-wrap:nowrap;gap:16px;justify-content:center;direction:rtl">${SND.map(x=>glyph(x.g,60)).join('')}</div>`,s:null},
+];
+function shapesScreen(){
+ const my=++session;let k=0;preload(['s2_0','s2_1','s2_2','s2_3','s2_4','s2_5','v_a','v_u','v_i','v_aa']);
+ h(`${topBar('قبعة ألِف السحرية')}
+ <div id="gbig" style="background:#fff;border-radius:28px;box-shadow:0 5px 0 #e8d9c6;min-height:230px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer;font-weight:800;line-height:1.3;padding:10px"></div>
+ <div class="dots" id="dots">${SHAPES.map((_,i)=>`<i class="${i?'':'on'}"></i>`).join('')}</div>
+ <div class="caption" id="cap"></div>
+ <button class="btn sky" id="hs">🔊 اسمع الصوت</button>
+ <button class="btn" id="nx">التالي ←</button>`);
+ function big(i){const p=SHAPES[i];if(p.s===null)return p.big;const x=SND[p.s];
+  return `${glyph(x.g,110)}<div style="font-size:30px;margin-top:2px">${x.i?`<img src="${A(IMG[x.i])}" style="width:56px;height:56px;vertical-align:middle;margin-left:8px">`:''}${x.w}</div><div style="font-size:17px;color:#8a7f72">${x.n}</div>`}
+ async function show(i){k=i;$('gbig').innerHTML=big(i);$('cap').innerHTML=SHAPES[i].t;
+  [...$('dots').children].forEach((d,j)=>d.className=j===i?'on':'');
+  $('hs').classList.toggle('hidden',SHAPES[i].s===null&&i!==SHAPES.length-1);
+  $('nx').textContent=i===SHAPES.length-1?'هيّا نتمرّن ⭐':'التالي ←';
+  await say('s2_'+i)}
+ async function playSound(){sfx.tap();const p=SHAPES[k];if(p.s!==null){say(SND[p.s].a);return}
+  if(k===SHAPES.length-1){for(const x of SND){if(my!==session||k!==SHAPES.length-1)return;await say(x.a);await sleep(250)}}}
+ $('gbig').onclick=playSound;$('hs').onclick=playSound;
+ $('nx').onclick=()=>{sfx.tap();if(my!==session)return;if(k<SHAPES.length-1)show(k+1);else{award('shapes',3);sfx.star();celebrate();goNext()}};
+ show(0);
+}
+
+/* ---------- 1ج) تمرين الأصوات: اسمع واختر الشكل ---------- */
+function soundsScreen(){
+ const my=++session;const NEED=8;let got=0,miss=0,first=true,busy=false;
+ let queue=shuffle([...SND,...SND]);let cur=null;
+ h(`${topBar('تمرين الأصوات')}${guide('اسمعِ الصوت، ثمّ اضغطْ على شكلِه الصحيح')}
+ <div class="meter" id="mt">${Array.from({length:NEED},()=>'<i></i>').join('')}</div>
+ <div id="gc" style="display:grid;grid-template-columns:1fr 1fr;gap:12px"></div>
+ <button class="btn sky" id="rep">🔊 اسمع الصوت مرة ثانية</button>`);
+ $('rep').onclick=()=>{sfx.tap();if(cur)say(cur.a)};
+ async function round(){if(my!==session)return;cur=queue.shift();busy=false;
+  $('gc').innerHTML=shuffle(SND).map(x=>`<button class="card" data-a="${x.a}" style="aspect-ratio:1.15;font-weight:800;line-height:1.2">${glyph(x.g,86)}</button>`).join('');
+  [...$('gc').children].forEach(c=>c.onclick=()=>pick(c));
+  if(first){first=false;await say('snd_q');if(my!==session)return;await sleep(200)}
+  await say(cur.a)}
+ async function pick(c){if(busy||my!==session)return;busy=true;
+  if(c.dataset.a===cur.a){sfx.ok();c.style.boxShadow='0 5px 0 #3e9a4c';c.style.background='#e3f7e6';got++;$('mt').children[got-1].className='ok';
+   if(got>=NEED){award('sounds',miss<=1?3:miss<=3?2:1);S.lastSoundMiss=miss;save();sfx.star();celebrate();await setGuide('رائع! عرفتَ كلَّ أصواتِ الألِف ⭐','snd_done');if(my===session)goNext();return}
+   if(got%3===0)await setGuide(['رائع!','أحسنت!','عملٌ جميل!'][(got/3-1)%3],'praise'+(1+((got/3-1)%3)));else await sleep(700);
+   round()}
+  else{miss++;sfx.soft();shakeEl(c);const ok=[...$('gc').children].find(x=>x.dataset.a===cur.a);
+   ok.style.background='#e3f7e6';ok.style.boxShadow='0 5px 0 #3e9a4c';ok.style.transform='scale(1.06)';
+   await setGuide('لا، هذا شكلٌ آخر. انظرْ، هذا هو الصحيح','snd_no');if(my!==session)return;await say(cur.a);if(my!==session)return;
+   queue.push(cur);queue=[...queue.slice(0,1),...shuffle(queue.slice(1))];await sleep(400);setGuide('اسمعِ الصوت، ثمّ اضغطْ على شكلِه الصحيح');round()}}
+ round();
 }
 const $=id=>document.getElementById(id);
 
@@ -534,7 +594,7 @@ function celebrate(big){const c=$('confetti');const x=c.getContext('2d');c.width
 function nextId(id){const i=STATIONS.findIndex(s=>s.id===id);return STATIONS[i+1]?STATIONS[i+1].id:'map'}
 let curScreen='map';function goNext(){go(nextId(curScreen))}
 function showNext(id){if(document.getElementById('nextBtn'))return;app.insertAdjacentHTML('beforeend',`<button class="btn leaf" id="nextBtn" onclick="go('${nextId(id)}')">المحطة الجاية ←</button>`);document.getElementById('nextBtn').scrollIntoView({behavior:'smooth',block:'center'})}
-const SCREENS={map:mapScreen,story:storyScreen,song:songScreen,bubbles:bubblesScreen,pics:picsScreen,trace:traceScreen,mission:missionScreen,test:()=>testScreen(false),review:()=>testScreen(true),parent:parentScreen};
+const SCREENS={map:mapScreen,story:storyScreen,shapes:shapesScreen,sounds:soundsScreen,song:songScreen,bubbles:bubblesScreen,pics:picsScreen,trace:traceScreen,mission:missionScreen,test:()=>testScreen(false),review:()=>testScreen(true),parent:parentScreen};
 function go(n){hush();session++;ac();curScreen=n;(SCREENS[n]||mapScreen)()}
 window.go=go;
 go('map');
