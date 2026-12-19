@@ -5,7 +5,7 @@ from singer import sing, SR, save, hz, NOTE
 
 BPM = 100
 BEAT = 60/BPM
-SHIFT = int(sys.argv[1]) if len(sys.argv) > 1 else 0  # نقل المقام بأنصاف درجات
+SHIFT = int(sys.argv[1]) if len(sys.argv) > 1 and sys.argv[1].lstrip('-').isdigit() else 0  # نقل المقام بأنصاف درجات
 C = sys.argv[2] if len(sys.argv) > 2 else 'clips'      # مجلد المقاطع
 
 def tr(n):
