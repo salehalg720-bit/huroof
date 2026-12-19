@@ -171,7 +171,7 @@ html,body{margin:0;height:100%;background:var(--cream);color:var(--navy);font-fa
 .mturn{position:absolute;top:14px;right:14px;background:var(--sun);border-radius:99px;padding:6px 14px;font-size:20px;font-weight:800;opacity:0;transition:opacity .3s}
 .mturn.on{opacity:1;animation:pulse2 .7s infinite alternate}
 @keyframes pulse2{to{transform:scale(1.12)}}
-.hats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
+.hats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
 .hats button{border:0;border-radius:20px;background:#fff;box-shadow:0 5px 0 #e8d9c6;font-family:inherit;font-weight:800;color:var(--navy);cursor:pointer;padding:4px 0 8px;line-height:1.2}
 .hats button.tried{background:#e3f7e6;box-shadow:0 5px 0 #5CC46B}
 .hats small{display:block;font-size:13px;color:#8a7f72}
@@ -184,7 +184,7 @@ html,body{margin:0;height:100%;background:var(--cream);color:var(--navy);font-fa
 "use strict";
 const A=n=>`assets/${n}.png`;
 const IMG={rabbit:'1f407',lion:'1f981',pine:'1f34d',octo:'1f419',ear:'1f442',duck:'1f986',apple:'1f34e',fish:'1f41f',cat:'1f408',banana:'1f34c',owl:'1f989',star:'2b50',trophy:'1f3c6',lock:'1f512',house:'1f3e0',spark:'2728',tree:'1f333',finger:'1f446',carrot:'1f955',search:'1f50d',mic:'1f3a4',book:'1f4d6',game:'1f3ae',target:'1f3af'};
-const W_ALIF_ALL=[{w:'أرنب',i:'rabbit'},{w:'أسد',i:'lion'},{w:'أناناس',i:'pine'},{w:'أخطبوط',i:'octo'},{w:'أُذُن',i:'ear'},{w:'إِصْبَع',i:'finger'}];
+const W_ALIF_ALL=[{w:'أرنب',i:'rabbit'},{w:'أسد',i:'lion'},{w:'أناناس',i:'pine'},{w:'أُذُن',i:'ear'},{w:'إِصْبَع',i:'finger'}];
 const WID={'أرنب':'w_arnab','أسد':'w_asad','أناناس':'w_ananas','أخطبوط':'w_akhtaboot','أُذُن':'w_udhun','إِصْبَع':'w_isba','بطّة':'w_batta','تفّاحة':'w_tuffaha','سمكة':'w_samaka','قطّة':'w_qitta','موز':'w_mawz'};
 const W_ALIF=W_ALIF_ALL;const W_OTHER=[{w:'بطّة',i:'duck'},{w:'تفّاحة',i:'apple'},{w:'سمكة',i:'fish'},{w:'قطّة',i:'cat'},{w:'موز',i:'banana'}];
 
@@ -228,7 +228,7 @@ function award(id,n){S.stars[id]=Math.max(S.stars[id]||0,n);S.done[id]=true;save
 /* ---------- المحطات ---------- */
 const STATIONS=[
  {id:'story',L:0,nm:'القصة',sub:'ألِف الطويل والأرنب الضايع',ic:IMG.book},
- {id:'meet',L:0,nm:'تعرّف على ألِف',sub:'قصة أصوات الألِف: أَ أُ إِ مَا',ic:IMG.star},
+ {id:'meet',L:0,nm:'تعرّف على ألِف',sub:'الفتحة والضمّة والكسرة: أَ أُ إِ',ic:IMG.star},
  {id:'sounds',L:1,nm:'تمرين الأصوات',sub:'اسمع الصوت واختر شكله',ic:IMG.game},
  {id:'pics',L:1,nm:'لعبة الصور',sub:'وش يبدأ بالألِف؟',ic:IMG.search},
  {id:'song',L:2,nm:'اسمع وردّد',sub:'قُلها صح مع فهيم',ic:IMG.mic},
@@ -330,20 +330,20 @@ const SND=[{g:'أَ',a:'v_a',w:'أَرْنَب',i:'rabbit',n:'فتحة'},{g:'أ�
 const glyph=(g,sz)=>`<span style="display:inline-block;font-size:${sz}px;line-height:1.75;padding-top:.12em">${g==='مَا'?'م<span style="color:var(--coral)">َا</span>':`<span style="color:var(--coral)">${g}</span>`}</span>`;
 /* ---------- 1ب) تعرّف على ألِف: قصة تفاعلية تشرح الأصوات ---------- */
 const MEET=[
- {t:'مرحباً! أنا <b>ألِف</b>! أنا أوّلُ حرفٍ في الحروفِ العربيّة.',st:'hi'},
- {t:'انظرْ إليّ! أنا <b>طويلٌ ومستقيم</b> مثلُ العصا. وتكتبُني <b>من فوقُ إلى تحت</b>.',st:'tall'},
- {t:'وعندي <b>قبّعةٌ سحريّة</b> اسمُها <b>الهمزة</b> ء. حين ألبسُها، أتكلّمُ بأصواتٍ جميلة!',st:'hat'},
- {t:'القبّعةُ <b>فوقي</b>، وعليها <b>فتحة</b>. أفتحُ فمي وأقول: <b>أَ</b>',st:'a',s:0},
- {t:'وإذا جاءت <b>الضمّة</b>، أدوّرُ شفتيّ وأقول: <b>أُ</b>',st:'u',s:1},
- {t:'وأُنزلُ القبّعةَ <b>تحتي</b> مع <b>كسرة</b>، فأبتسمُ وأقول: <b>إِ</b>',st:'i',s:2},
- {t:'وفي <b>وسطِ الكلمة</b> بلا قبّعة، أمدُّ الصوتَ طويلاً: <b>مَا</b>',st:'aa',s:3},
- {t:'الآنَ دورُك! اضغطْ على <b>كلِّ قبّعة</b> واسمعْني أتكلّم.',st:'play',game:1},
- {t:'أحسنت! صرتَ صديقي. أصواتي: <b>أَ أُ إِ</b> والمدّ <b>ا</b>. هيّا نلعب!',st:'bye'},
+ {t:'مرحباً! أنا <b>ألِف</b>! أنا حرفٌ من الحروف. قُلْ معي: <b>ألِف</b>!',st:'hi',turn:'n_alif'},
+ {t:'أنا <b>طويلٌ ومستقيم</b> مثلُ العصا. قُمْ، وقِفْ مثلي!',st:'tall'},
+ {t:'عندي <b>قبّعةٌ صغيرة</b> اسمُها <b>الهمزة</b> ء. حين ألبسُها، أتكلّم!',st:'hat'},
+ {t:'<b>الفتحة</b>: عصاً صغيرةٌ <b>فوق</b>. تقولُ لك: <b>افتحْ فمَك كبيراً</b>! <b>أَ</b>',st:'a',s:0},
+ {t:'<b>الضمّة</b>: مثلُ واوٍ صغيرة. تقولُ لك: <b>دوّرْ شفتيك</b> كأنّك تنفخُ شمعة! <b>أُ</b>',st:'u',s:1},
+ {t:'<b>الكسرة</b>: عصاً صغيرةٌ <b>تحت</b>. تقولُ لك: <b>ابتسمْ</b>! <b>إِ</b>',st:'i',s:2},
+ {t:'لعبةُ الفم: فمٌ مفتوح <b>أَ</b>، شفتانِ مدوّرتان <b>أُ</b>، ابتسامة <b>إِ</b>',st:'drill'},
+ {t:'دورُك! اضغطْ على <b>القبّعاتِ الثلاث</b> واحدةً واحدة.',st:'play',game:1},
+ {t:'أحسنت! صرتَ صديقي. أنا ألِف وأقول: <b>أَ أُ إِ</b>. هيّا نلعب!',st:'bye'},
 ];
-const HATS={a:{h:'ءَ',low:0},u:{h:'ءُ',low:0},i:{h:'ءِ',low:1},aa:null};
+const HATS={a:{h:'ءَ',low:0},u:{h:'ءُ',low:0},i:{h:'ءِ',low:1}};
 function meetScreen(){
  const my=++session;let k=0,pg=0;const tried=new Set();
- preload(['m0','m1','m2','m3','m4','m5','m6','m7','m8','m_more','v_a','v_u','v_i','v_aa']);
+ preload(['m0','m1','m2','m3','m4','m5','m6','m7','m8','m_more','m_turn','m_good','n_alif','g_a','g_u','g_i','v_a','v_u','v_i']);
  h(`${topBar('تعرّف على ألِف')}
  <div class="mstage" id="stg">
   <div class="mturn" id="turn">🎤 دورك! قُلْها</div>
@@ -355,11 +355,11 @@ function meetScreen(){
  </div>
  <div class="dots" id="dots">${MEET.map((_,i)=>`<i class="${i?'':'on'}"></i>`).join('')}</div>
  <div class="caption" id="cap"></div>
- <div id="hats" class="hats hidden">${['a','u','i','aa'].map(x=>`<button data-x="${x}">${glyph(SND[{a:0,u:1,i:2,aa:3}[x]].g,46)}<small>${{a:'فتحة',u:'ضمّة',i:'كسرة',aa:'مدّ'}[x]}</small></button>`).join('')}</div>
+ <div id="hats" class="hats hidden">${['a','u','i'].map(x=>`<button data-x="${x}">${glyph(SND[{a:0,u:1,i:2}[x]].g,46)}<small>${{a:'😮 فتحة',u:'😗 ضمّة',i:'😁 كسرة'}[x]}</small></button>`).join('')}</div>
  <button class="btn sky" id="rep">🔊 اسمع مرة ثانية</button>
  ${navRow()}`);
  const ma=$('ma'),mm=$('mm'),hat=$('hat'),brd=$('brd'),fr=$('fr');
- const VI={a:0,u:1,i:2,aa:3};
+ const VI={a:0,u:1,i:2};
  function pose(x){ // يجهّز ألِف لصوت معيّن
   $('mim').classList.toggle('on',x==='aa');ma.style.right=x==='aa'?'calc(14% + 96px)':'24%';
   const H=HATS[x];ma.classList.toggle('hat',!!H);ma.classList.toggle('low',!!(H&&H.low));
@@ -371,29 +371,36 @@ function meetScreen(){
  function scene(st){
   ma.classList.remove('low');$('ln').classList.remove('on');$('mim').classList.remove('on');fr.classList.remove('on');brd.classList.remove('on');ma.style.right='24%';
   if(st==='hi'||st==='tall'){ma.classList.remove('hat')}
-  if(st==='hi'){ma.classList.add('jump')}
+  if(st==='hi'){ma.classList.add('jump');brd.innerHTML='<span style="font-size:96px;color:var(--coral)">ا</span>';brd.classList.add('on')}
   if(st==='tall'){ma.classList.remove('stretch');void ma.offsetWidth;ma.classList.add('stretch');setTimeout(()=>$('ln').classList.add('on'),300);brd.innerHTML='<span style="font-size:96px;color:var(--coral)">ا</span>';brd.classList.add('on')}
   if(st==='hat'){hat.innerHTML='ء';ma.classList.add('hat');sfx.star();brd.innerHTML='<span style="font-size:90px">ء</span>';brd.classList.add('on')}
   if(HATS.hasOwnProperty(st))pose(st);
   if(st==='play'){ma.classList.remove('hat');brd.classList.remove('on')}
-  if(st==='bye'){ma.classList.add('hat');hat.innerHTML='ء';brd.innerHTML=`<div style="display:flex;gap:6px;direction:rtl">${SND.map(x=>glyph(x.g,40)).join('')}</div>`;brd.classList.add('on');ma.classList.add('jump')}
+  if(st==='drill'){ma.classList.add('hat')}
+  if(st==='bye'){ma.classList.add('hat');hat.innerHTML='ء';brd.innerHTML=`<div style="display:flex;gap:6px;direction:rtl">${SND.slice(0,3).map(x=>glyph(x.g,40)).join('')}</div>`;brd.classList.add('on');ma.classList.add('jump')}
  }
  async function show(i){const me=++pg;k=i;const p=MEET[i];
   $('cap').innerHTML=p.t;[...$('dots').children].forEach((d,j)=>d.className=j===i?'on':'');
   $('pv').style.visibility=i?'visible':'hidden';$('nx').textContent=i===MEET.length-1?'هيّا نتمرّن ⭐':'التالي ←';
   $('hats').classList.toggle('hidden',!p.game);$('turn').classList.remove('on');
-  if(p.game)$('nx').disabled=tried.size<4;else $('nx').disabled=false;
+  if(p.game)$('nx').disabled=tried.size<3;else $('nx').disabled=false;
   scene(p.st);
   await talk('m'+i);if(me!==pg||my!==session)return;
+  const ok=()=>me===pg&&my===session;
+  async function yourTurn(clip,mouth){ // الطفل ما يقرأ: الصوت يقول له دوره، ثم مهلة يقولها، ثم النموذج الصحيح
+   await talk('m_turn');if(!ok())return false;$('turn').classList.add('on');await sleep(2300);if(!ok())return false;$('turn').classList.remove('on');
+   await talk(clip,mouth);if(!ok())return false;await talk('m_good');return ok()}
+  if(p.turn){if(!await yourTurn(p.turn))return}
   if(p.s!==undefined){const x=p.st;
-   $('turn').classList.add('on');await sleep(1900);if(me!==pg||my!==session)return;$('turn').classList.remove('on');
-   await sound(x,me)}
-  if(i===MEET.length-1){for(const x of ['a','u','i','aa']){if(me!==pg||my!==session)return;pose(x);await sound(x,me);await sleep(200)}scene('bye')}
+   await sound(x,me);if(!ok())return;
+   await yourTurn(SND[VI[x]].a,x)}
+  if(p.st==='drill'){for(const x of ['a','u','i']){if(!ok())return;pose(x);await talk('g_'+x,x);if(!ok())return;$('turn').classList.add('on');await sleep(1700);$('turn').classList.remove('on')}if(ok())await talk('m_good')}
+  if(i===MEET.length-1){for(const x of ['a','u','i']){if(!ok())return;pose(x);await sound(x,me);await sleep(200)}if(ok())scene('bye')}
  }
  ma.onclick=()=>{const p=MEET[k];if(p.s!==undefined){sfx.tap();sound(p.st,pg)}else{ma.classList.remove('jump');void ma.offsetWidth;ma.classList.add('jump');sfx.pop()}};
  [...$('hats').children].forEach(b=>b.onclick=async()=>{if(my!==session)return;sfx.tap();const x=b.dataset.x;++pg;const me=pg;tried.add(x);b.classList.add('tried');pose(x);
-   if(tried.size>=4){$('nx').disabled=false;$('nx').classList.add('pop')}
-   const fin=await sound(x,me);if(fin&&tried.size<4)await say('m_more')});
+   if(tried.size>=3){$('nx').disabled=false;$('nx').classList.add('pop')}
+   const fin=await sound(x,me);if(fin&&tried.size<3)await say('m_more')});
  $('rep').onclick=()=>{sfx.tap();show(k)};
  $('nx').onclick=()=>{if(!tapOk()||my!==session||$('nx').disabled)return;sfx.tap();if(k<MEET.length-1)show(k+1);else{award('meet',3);sfx.star();celebrate();goNext()}};
  $('pv').onclick=()=>{if(!tapOk()||my!==session||k===0)return;sfx.tap();show(k-1)};
@@ -402,15 +409,15 @@ function meetScreen(){
 
 /* ---------- 1ج) تمرين الأصوات: اسمع واختر الشكل ---------- */
 function soundsScreen(){
- const my=++session;const NEED=8;let got=0,miss=0,first=true,busy=false;
- let queue=shuffle([...SND,...SND]);let cur=null;
+ const my=++session;const NEED=6;let got=0,miss=0,first=true,busy=false;
+ const SND3=SND.slice(0,3);let queue=shuffle([...SND3,...SND3]);let cur=null;
  h(`${topBar('تمرين الأصوات')}${guide('اسمعِ الصوت، ثمّ اضغطْ على شكلِه الصحيح')}
  <div class="meter" id="mt">${Array.from({length:NEED},()=>'<i></i>').join('')}</div>
  <div id="gc" style="display:grid;grid-template-columns:1fr 1fr;gap:12px"></div>
  <button class="btn sky" id="rep">🔊 اسمع الصوت مرة ثانية</button>`);
  $('rep').onclick=()=>{sfx.tap();if(cur)say(cur.a)};
  async function round(){if(my!==session)return;cur=queue.shift();busy=false;
-  $('gc').innerHTML=shuffle(SND).map(x=>`<button class="card" data-a="${x.a}" style="aspect-ratio:1.15;font-weight:800;line-height:1.2">${glyph(x.g,86)}</button>`).join('');
+  $('gc').style.gridTemplateColumns='1fr 1fr 1fr';$('gc').innerHTML=shuffle(SND3).map(x=>`<button class="card" data-a="${x.a}" style="aspect-ratio:1.15;font-weight:800;line-height:1.2">${glyph(x.g,86)}</button>`).join('');
   [...$('gc').children].forEach(c=>c.onclick=()=>pick(c));
   if(first){first=false;await say('snd_q');if(my!==session)return;await sleep(200)}
   await say(cur.a)}
@@ -505,7 +512,7 @@ function songScreen(){
   p.then(()=>{setTimeout(async()=>{try{await DICT.stop()}catch(e){}const hasRec=await stopRec(rec,idx);reset();if(my!==session||idx!==k)return;const t=txt.trim();
     $('heard').textContent=t?('سمعت: '+t):'ما سمعت شي… قرّب من المايك وتكلّم بصوت أعلى';if(hasRec)$('cmp').classList.remove('hidden');
     const ok=heardOk(t,ECHO[k].k);if(t)logSpeech(ECHO[k],t,ok);const r=t?letterDiff(t,ECHO[k].k):null;const hz=!t||!r||r.subs.some(x=>x.exp==='ء'||x.exp==='?');if(ok)pass();else retry(hasRec,hz)},2800)})
-   .catch(async()=>{await stopRec(rec,idx);reset();if(my===session)showJudge()});
+   .catch(async()=>{await stopRec(rec,idx);reset();if(my===session){DICT=null;listenNative()}});
  }
  async function listenNative(){if(listening)return;listening=true;hush();const idx=k;let txt='';
   const done=()=>{listening=false;if($('mic'))$('mic').textContent='🎤 قُلْها أنت'};
