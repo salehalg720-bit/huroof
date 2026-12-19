@@ -83,6 +83,19 @@ html,body{margin:0;height:100%;background:var(--cream);color:var(--navy);font-fa
 .ln.ch{color:var(--coral);font-weight:800}
 .note{font-size:15px;opacity:.75;line-height:1.6;margin:8px 4px}
 .parent{background:#fff7d6;border:2px dashed var(--sun);border-radius:20px;padding:10px 12px;margin-top:12px;font-size:16px;line-height:1.6}
+/* nasheed station */
+.nsStage{position:relative;background:linear-gradient(#fff7e6,#ffe9c7);border-radius:30px;box-shadow:0 6px 0 #ecd2a8;min-height:300px;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;padding:12px}
+.nsBig{font-size:120px;font-weight:800;line-height:1.3;color:var(--navy);transition:transform .25s}
+.nsBig .c{color:var(--coral)}
+.nsStage img.pic{width:120px;height:120px;transition:transform .3s}
+.nsStage.beat .nsBig,.nsStage.beat img.pic{transform:scale(1.08)}
+.nsTurn{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:var(--leaf);color:#fff;border-radius:20px;padding:6px 16px;font-size:20px;font-weight:800;opacity:0;transition:opacity .3s;white-space:nowrap}
+.nsStage.echo .nsTurn{opacity:1}
+.nsStage.echo{background:linear-gradient(#eafbe9,#d3f3d6);box-shadow:0 6px 0 #a9dcae}
+.nsLine{position:relative;width:14px;height:0;background:var(--coral);border-radius:8px;transition:height .12s linear}
+.nsDots{display:flex;gap:7px;justify-content:center;margin:12px 0}
+.nsDots i{width:14px;height:14px;border-radius:50%;background:#e6d6c2}.nsDots i.on{background:var(--sun);transform:scale(1.3)}.nsDots i.ok{background:var(--leaf)}
+.nsClap{font-size:26px}
 /* bubbles game */
 .pond{position:relative;height:420px;border-radius:28px;background:linear-gradient(#d9f2ff,#bfe6fb);overflow:hidden;box-shadow:0 5px 0 #9fcfe8}
 .bb{position:absolute;width:84px;height:84px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#fff,#e8f7ff 40%,#b5e2fa);border:3px solid #fff;display:flex;align-items:center;justify-content:center;font-size:44px;font-weight:800;color:var(--navy);cursor:pointer;user-select:none;transition:transform .2s,opacity .25s}
@@ -254,8 +267,8 @@ function award(id,n){S.stars[id]=Math.max(S.stars[id]||0,n);S.done[id]=true;save
 
 /* ---------- المحطات ---------- */
 const AD=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
-function lessonDone(n){return STATIONS.filter(s=>s.L===n).every(s=>S.done[s.id])}
-function unlockedIdx(){let i=0;while(i<STATIONS.length-1&&S.done[STATIONS[i].id])i++;return i}
+function lessonDone(n){return STATIONS.filter(s=>s.L===n&&!s.soft).every(s=>S.done[s.id])}
+function unlockedIdx(){let i=0;while(i<STATIONS.length-1&&(S.done[STATIONS[i].id]||(STATIONS[i].soft&&STATIONS.slice(i+1).some(x=>S.done[x.id]))))i++;return i}
 // الحرف مفتوح إذا عنده ملف بيانات والحرف اللي قبله متقَن
 function letterState(i){const [id]=ORDER[i];if(!HLX[id])return 'soon';if(i===0||mastered(ORDER[i-1][0]))return mastered(id)?'done':'open';return 'locked'}
 
@@ -313,7 +326,56 @@ const $=id=>document.getElementById(id);
 // يختار كلمات موزّعة على الحركات (فتحة/ضمة/كسرة) بالتناوب، عشان كل جولة فيها تنويع
 function pickBalanced(ws,n){const g={};shuffle(ws).forEach(w=>(g[w.h||'a']=g[w.h||'a']||[]).push(w));const ks=shuffle(Object.keys(g));const out=[];while(out.length<n&&ks.some(k=>g[k].length))ks.forEach(k=>{if(out.length<n&&g[k].length)out.push(g[k].shift())});return out}
 
-/* ---------- 2) النشيد ---------- */
+/* ---------- النشيد: غناء بدون موسيقى، اسمع ثم ردّد بعدي ---------- */
+function nasheedScreen(){
+ const my=++session;const N=L.nasheed;let au=null,raf=0,claps=0,onBeat=0;
+ h(`${topBar('نشيد الألِف')}${guide(N.intro[0])}
+ <div class="nsStage" id="st"><div class="nsTurn" id="nt">👂 مريم تعيد… ردّد معها</div><div id="sv"></div></div>
+ <div class="nsDots" id="dt">${'<i></i>'.repeat(4)}</div>
+ <div class="nsDots" id="ln">${N.lines.map(()=>'<i></i>').join('')}</div>
+ <button class="btn sky hidden" id="clap"><span class="nsClap">👏</span> صفّق مع النشيد</button>
+ <div id="nb"></div>`);
+ const SHOW={
+  alif:()=>`<div class="nsBig"><span class="c">ا</span></div><div style="font-size:30px;font-weight:800">ألِف</div>`,
+  taweel:()=>`<div class="nsBig" id="tl" style="transition:transform .6s"><span class="c">ا</span></div>`,
+  down:()=>`<div style="height:210px;display:flex;align-items:flex-start;justify-content:center"><div class="nsLine" id="dl"></div></div>`,
+  a:()=>`<img class="pic" src="${A(IMG.rabbit)}" alt=""><div class="nsBig" style="font-size:96px"><span class="c">أَ</span></div>`,
+  u:()=>`<img class="pic" src="${A(IMG.ear)}" alt=""><div class="nsBig" style="font-size:96px"><span class="c">أُ</span></div>`,
+  i:()=>`<img class="pic" src="${A(IMG.finger)}" alt=""><div class="nsBig" style="font-size:96px"><span class="c">إِ</span></div>`,
+  alif2:()=>`<div class="nsBig"><span class="c">أ</span></div><div style="font-size:30px;font-weight:800">ألِف</div>`,
+  jameel:()=>`<img class="pic" src="${A(IMG.spark)}" alt=""><div class="nsBig"><span class="c">ا</span></div>`};
+ let curK=-1,lastB=-1;
+ function stop(){cancelAnimationFrame(raf);if(au){try{au.pause()}catch(e){}au.onended=null}}
+ const prevHush=window.__nsStop;window.__nsStop=stop;
+ $('clap').onclick=()=>{sfx.pop();claps++;if(!au)return;const t=au.currentTime/N.beat;if(Math.abs(t-Math.round(t))<.22)onBeat++;const b=$('clap');b.style.transform='scale(.94)';setTimeout(()=>b.style.transform='',90)};
+ function tick(){if(my!==session){stop();return}const t=au.currentTime;const B=N.beat;
+  let k=-1;N.lines.forEach((l,i)=>{if(t>=l.call-.05)k=i});
+  const st=$('st');if(!st)return;
+  if(k!==curK){curK=k;if(k>=0){$('sv').innerHTML=SHOW[N.lines[k].k]();[...$('ln').children].forEach((d,i)=>d.className=i<k?'ok':i===k?'on':'')}}
+  if(k>=0){const l=N.lines[k];const echo=t>=l.echo;st.classList.toggle('echo',echo);
+   const ph=echo?t-l.echo:t-l.call;const b=Math.floor(ph/B)%4;
+   if(b!==lastB||echo!==st._e){lastB=b;st._e=echo;[...$('dt').children].forEach((d,i)=>d.className=i===b?'on':'');st.classList.add('beat');setTimeout(()=>st.classList.remove('beat'),140)}
+   const dl=$('dl');if(dl)dl.style.height=Math.min(200,Math.max(0,ph/(4*B))*200)+'px';
+   const tl=$('tl');if(tl&&l.k==='taweel')tl.style.transform=`scaleY(${1+Math.min(.6,Math.max(0,(ph-2*B)/(2*B))*.6)})`}
+  raf=requestAnimationFrame(tick)}
+ function play(id){return new Promise(res=>{stop();hush();curK=-1;au=new Audio('assets/audio/'+id+'.mp3');au.onended=()=>{cancelAnimationFrame(raf);res(true)};au.onerror=()=>res(false);
+  au.play().then(()=>{raf=requestAnimationFrame(tick)}).catch(()=>{$('nb').innerHTML=`<button class="btn" id="pl">▶️ شغّل النشيد</button>`;$('pl').onclick=()=>{$('nb').innerHTML='';au.play().then(()=>{raf=requestAnimationFrame(tick)}).catch(()=>res(false))}})})}
+ function reset(){$('st').classList.remove('echo');[...$('dt').children].forEach(d=>d.className='');}
+ async function run(){
+  await setGuide(N.intro[0],N.intro[1]);if(my!==session)return;
+  $('clap').classList.remove('hidden');
+  await play(N.listen);if(my!==session)return;reset();
+  await setGuide(N.turn[0],N.turn[1]);if(my!==session)return;
+  claps=0;onBeat=0;$('nt').textContent='🎤 دورك! ردّد بصوت عالي';await play(N.sing);if(my!==session)return;reset();
+  [...$('ln').children].forEach(d=>d.className='ok');
+  award('nasheed',onBeat>=6?3:claps>=3?2:2);sfx.star();celebrate();
+  $('nb').innerHTML=`<button class="btn ghost" id="again">🔁 غنِّ مرة ثانية</button><button class="btn leaf" id="nx">التالي ←</button>`;
+  $('again').onclick=async()=>{sfx.tap();$('nb').innerHTML='';claps=0;onBeat=0;await play(N.sing);if(my===session){reset();$('nb').innerHTML=`<button class="btn leaf" onclick="goNext()">التالي ←</button>`}};
+  $('nx').onclick=()=>{sfx.tap();goNext()};
+  await setGuide(N.done[0],N.done[1])}
+ run();
+}
+/* ---------- 2) اسمع وردّد ---------- */
 function idb(){return new Promise((res,rej)=>{try{const r=indexedDB.open('huroof',1);r.onupgradeneeded=()=>r.result.createObjectStore('rec');r.onsuccess=()=>res(r.result);r.onerror=()=>rej()}catch(e){rej()}})}
 async function recGet(k){try{const db=await idb();return await new Promise(r=>{const q=db.transaction('rec').objectStore('rec').get(k);q.onsuccess=()=>r(q.result||null);q.onerror=()=>r(null)})}catch(e){return null}}
 async function recPut(k,v){try{const db=await idb();db.transaction('rec','readwrite').objectStore('rec').put(v,k)}catch(e){}}
@@ -728,8 +790,8 @@ function meetGeneric(){slideScreen('meet','تعرّف على '+L.nm2,L.meet||L.s
 function nextId(id){const i=STATIONS.findIndex(s=>s.id===id);return STATIONS[i+1]?STATIONS[i+1].id:'map'}
 let curScreen='map';function goNext(){go(nextId(curScreen))}
 function showNext(id){if(document.getElementById('nextBtn'))return;app.insertAdjacentHTML('beforeend',`<button class="btn leaf" id="nextBtn" onclick="go('${nextId(id)}')">المحطة الجاية ←</button>`);document.getElementById('nextBtn').scrollIntoView({behavior:'smooth',block:'center'})}
-const SCREENS={map:mapScreen,story:()=>(L.screens&&L.screens.story||storyGeneric)(),meet:()=>(L.screens&&L.screens.meet||meetGeneric)(),sounds:soundsScreen,song:songScreen,bubbles:bubblesScreen,pics:picsScreen,trace:traceScreen,mission:missionScreen,test:()=>testScreen(false),unit:unitScreen,review:()=>testScreen(true),parent:parentScreen};
-function go(n){hush();session++;ac();curScreen=n;(SCREENS[n]||mapScreen)()}
+const SCREENS={map:mapScreen,story:()=>(L.screens&&L.screens.story||storyGeneric)(),meet:()=>(L.screens&&L.screens.meet||meetGeneric)(),sounds:soundsScreen,song:songScreen,nasheed:nasheedScreen,bubbles:bubblesScreen,pics:picsScreen,trace:traceScreen,mission:missionScreen,test:()=>testScreen(false),unit:unitScreen,review:()=>testScreen(true),parent:parentScreen};
+function go(n){hush();try{window.__nsStop&&window.__nsStop()}catch(e){}session++;ac();curScreen=n;(SCREENS[n]||mapScreen)()}
 window.go=go;
 go('map');
 </script>

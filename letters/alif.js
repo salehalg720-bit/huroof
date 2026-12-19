@@ -64,6 +64,8 @@ const mouthSvg=a=>{const m=LIPS[a];if(!m)return'';return `<div style="display:fl
 ${m.ry>15?`<ellipse cx="42" cy="${32+m.ry*0.45}" rx="${m.rx*0.55}" ry="${m.ry*0.35}" fill="#e2626b"/>`:''}
 ${m.long?`<path d="M88 32h24m-7-7l7 7-7 7" stroke="var(--coral)" stroke-width="4" fill="none" stroke-linecap="round"/>`:''}
 </svg><span style="font-size:16px;color:#8a7f72">${m.t}</span></div>`};
+const NASHEED={listen:'ns_listen',sing:'ns_sing',beat:0.6,lines:[{k:'alif',call:1.20,echo:3.60},{k:'taweel',call:6.00,echo:8.40},{k:'down',call:10.80,echo:13.20},{k:'a',call:15.60,echo:18.00},{k:'u',call:20.40,echo:22.80},{k:'i',call:25.20,echo:27.60},{k:'alif2',call:30.00,echo:32.40},{k:'jameel',call:34.80,echo:37.20}],
+ intro:['هيّا نُغنّي <b>نشيدَ الألِف</b>! اسمعْ أوّلاً، وصفّقْ معي 👏','ns_intro'],turn:['الآنَ <b>دورُك</b>! أنا أُغنّي، وأنتَ تُردّدُ بعدي','ns_turn'],done:['ما أجملَ صوتَك! ربحتَ النجوم ⭐','ns_done']};
 const SND=[{g:'أَ',a:'v_a',w:'أَرْنَب',i:'rabbit',n:'فتحة'},{g:'أُ',a:'v_u',w:'أُذُن',i:'ear',n:'ضمّة'},{g:'إِ',a:'v_i',w:'إِصْبَع',i:'finger',n:'كسرة'},{g:'مَا',pre:'م',a:'v_aa',w:'ماما',i:null,n:'مدّ'}];
 /* ---------- 1ب) تعرّف على ألِف: قصة تفاعلية تشرح الأصوات ---------- */
 const MEET=[
@@ -176,6 +178,7 @@ HL.alif={
   {id:'story',L:0,nm:'القصة',sub:'ألِف الطويل والأرنب الضايع',ic:'book'},
   {id:'meet',L:0,nm:'تعرّف على ألِف',sub:'الفتحة والضمّة والكسرة: أَ أُ إِ',ic:'star'},
   {id:'sounds',L:1,nm:'تمرين الأصوات',sub:'اسمع الصوت واختر شكله',ic:'game'},
+  {id:'nasheed',L:1,nm:'نشيد الألِف',sub:'غنِّ وصفّق وردّد',ic:'spark',soft:1},
   {id:'pics',L:1,nm:'لعبة الصور',sub:'وش يبدأ بالألِف؟',ic:'search'},
   {id:'song',L:2,nm:'اسمع وردّد',sub:'قُلها صح مع فهيم',ic:'mic'},
   {id:'bubbles',L:2,nm:'لعبة الفقاعات',sub:'افقع كل ألِف',ic:'spark'},
@@ -193,6 +196,7 @@ HL.alif={
  map:{hi:['أهلاً يا بطل! اليومَ نتعلّمُ حرفَ <b>الألِف</b>. اضغطْ على المحطةِ التي تلمع','map_hi'],hero:['أنتَ بطلُ الألِف!','map_hero']},
  snd:{q:'snd_q',no:'snd_no',done:['رائع! عرفتَ كلَّ أصواتِ الألِف ⭐','snd_done']},
  pics:{q:['أيُّ صورةٍ تبدأُ بحرفِ الألِف؟','pics_q'],no:'pics_no',done:'pics_done'},
+ nasheed:NASHEED,
  echo:{intro:'e_intro',done:['ربحتَ النجوم! هيّا إلى لعبةِ الفقاعات ⭐','song_done'],mouth:'e_mouth',
   mouthSvg:MOUTH,mouthBtn:'👄 شوف كيف يطلع صوت الهمزة',
   mouthText:'الهمزةُ <b style="color:var(--coral)">ء</b> تخرجُ من <b>أقصى الحلق</b>: نُغلقُ الحلقَ قليلاً ثمّ نفتحُه فجأةً: <b>أَ</b>'},
