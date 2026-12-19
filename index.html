@@ -175,11 +175,19 @@ html,body{margin:0;height:100%;background:var(--cream);color:var(--navy);font-fa
 .hats button{border:0;border-radius:20px;background:#fff;box-shadow:0 5px 0 #e8d9c6;font-family:inherit;font-weight:800;color:var(--navy);cursor:pointer;padding:4px 0 8px;line-height:1.2}
 .hats button.tried{background:#e3f7e6;box-shadow:0 5px 0 #5CC46B}
 .hats small{display:block;font-size:13px;color:#8a7f72}
+.vfix{background:#fff;border-radius:24px;padding:12px;box-shadow:0 4px 0 #eadcc9;text-align:center;margin-top:10px}
+.vrow{display:flex;align-items:center;justify-content:center;gap:10px}.varr{font-size:30px;color:#b9a98f}
+.vbox{flex:1;max-width:150px;border:3px solid;border-radius:20px;background:#fff;padding:6px 4px;display:flex;flex-direction:column;align-items:center;cursor:pointer;font-family:inherit}
+.vbox small{font-size:15px;font-weight:700}.vbox.bad{border-color:#f3b2a9;background:#fff6f4}.vbox.bad small{color:var(--coral)}.vbox.good{border-color:#9fd9a7;background:#f3fbf4}.vbox.good small{color:#3f9b4c}
+.vtip{font-size:18px;margin-top:8px;line-height:1.6}
+.trend{display:flex;align-items:flex-end;gap:6px;height:70px;margin:8px 0 2px}.trend i{flex:1;background:var(--sky);border-radius:6px 6px 0 0;min-height:3px;position:relative}.trend i b{position:absolute;top:-18px;left:0;right:0;font-size:11px;font-style:normal;text-align:center}
+.trendx{display:flex;gap:6px;font-size:11px;opacity:.7}.trendx span{flex:1;text-align:center}
 </style>
 </head>
 <body>
 <div id="app"></div>
 <canvas id="confetti"></canvas>
+<script src="voice.js"></script>
 <script src="letters/alif.js"></script>
 <script>
 "use strict";
@@ -321,16 +329,26 @@ function letterDiff(heard,key){const words=strip(heard).split(/\s+/).filter(Bool
  const d=lev(best,k);let i=best.length,j=k.length;const subs=[];
  while(i>0||j>0){if(i>0&&j>0&&d[i][j]===d[i-1][j-1]+(best[i-1]===k[j-1]?0:1)){if(best[i-1]!==k[j-1])subs.push({exp:k[j-1],got:best[i-1]});i--;j--}else if(j>0&&d[i][j]===d[i][j-1]+1){subs.push({exp:k[j-1],got:''});j--}else{subs.push({exp:'',got:best[i-1]});i--}}
  return {word:best,subs:subs.reverse()}}
-function logSpeech(e,heard,ok,byParent){S.speech=S.speech||{n:0,ok:0,log:[],issues:{}};const sp=S.speech;sp.n++;if(ok)sp.ok++;
- sp.log.push({w:e.w,heard:heard||'',ok,p:!!byParent,at:Date.now()});if(sp.log.length>60)sp.log.shift();
+const HN={a:'فتحة',u:'ضمّة',i:'كسرة'};
+const lipsSvg=m=>!m?'':`<svg width="70" height="52" viewBox="0 0 84 64" aria-hidden="true"><ellipse cx="42" cy="32" rx="${m.rx+9}" ry="${m.ry+9}" fill="#f4a29a"/><ellipse cx="42" cy="32" rx="${m.rx}" ry="${m.ry}" fill="#7a2e2a"/>${m.ry>15?`<ellipse cx="42" cy="${32+m.ry*0.45}" rx="${m.rx*0.55}" ry="${m.ry*0.35}" fill="#e2626b"/>`:''}</svg>`;
+const sndOf=h=>(L.sounds||[]).find(s=>s.n===HN[h])||null;
+// vw = نتيجة تحليل الحركة {exp:'a',got:'u',st:'ok|wrong|unsure|noisy'}
+function logSpeech(e,heard,ok,byParent,vw){S.speech=S.speech||{n:0,ok:0,log:[],issues:{}};const sp=S.speech;sp.n++;if(ok)sp.ok++;
+ sp.log.push({w:e.w,k:e.k,heard:heard||'',ok,p:!!byParent,v:vw||null,at:Date.now()});if(sp.log.length>80)sp.log.shift();
+ const day=new Date().toISOString().slice(0,10);sp.days=sp.days||{};const dd=sp.days[day]=sp.days[day]||[0,0];dd[0]++;if(ok)dd[1]++;
+ if(vw&&(vw.st==='ok'||vw.st==='wrong')){sp.vw=sp.vw||{};const v=sp.vw[vw.exp]=sp.vw[vw.exp]||[0,0];v[0]++;if(vw.st==='ok')v[1]++;
+  if(vw.st==='wrong'){const key='h:'+vw.exp+'>'+vw.got;const it=sp.issues[key]=sp.issues[key]||{n:0,ex:[]};it.n++;const ex=`«${e.w}»`;if(!it.ex.includes(ex)){it.ex.push(ex);if(it.ex.length>3)it.ex.shift()}save();return}}
  if(!ok){let subs=[];if(heard){const r=letterDiff(heard,e.k);if(r)subs=r.subs}
   if(!subs.length||subs[0].exp==='?')subs=[{exp:'*'+e.k,got:''}];
   subs.forEach(x=>{const key=x.exp||'زيادة';const it=sp.issues[key]=sp.issues[key]||{n:0,ex:[]};it.n++;const ex=heard?`قال «${strip(heard)}» بدل «${e.w}»`:(byParent?`ولي الأمر: «${e.w}» تحتاج تدريب`:`ما انسمع نطق «${e.w}»`);if(!it.ex.includes(ex)){it.ex.push(ex);if(it.ex.length>3)it.ex.shift()}})}
  save()}
+let FOCUS=null;// تمرين علاجي: كلمات تعثّر فيها الطفل
+function practice(){FOCUS=troubleWords().map(x=>x.k);go('song')}window.practice=practice;
 function songScreen(){
- const my=++session;let k=0,tries=0,first=0,listening=false;const myVoice={};
- const ECHO=pickBalanced(L.words,6).map(x=>({...x,w:x.d||x.w}));
- h(`${topBar('اسمع وردّد')}${guide('اسمعِ الكلمة، ثمّ اضغطِ المايك وقُلْها بصوتٍ عالٍ')}
+ const my=++session;let k=0,tries=0,first=0,listening=false;const myVoice={},myBlob={};
+ const focus=FOCUS;FOCUS=null;const fw=focus?L.words.filter(x=>focus.includes(x.k)):[];
+ const ECHO=(fw.length?[...fw,...pickBalanced(L.words.filter(x=>!focus.includes(x.k)),Math.max(0,4-fw.length))].slice(0,6):pickBalanced(L.words,6)).map(x=>({...x,w:x.d||x.w}));
+ h(`${topBar(focus?'تمرين النطق':'اسمع وردّد')}${guide('اسمعِ الكلمة، ثمّ اضغطِ المايك وقُلْها بصوتٍ عالٍ')}
  <div class="meter" id="mt">${ECHO.map(()=>'<i></i>').join('')}</div><div id="ec"></div><button class="btn ghost" id="repI" style="font-size:18px;min-height:56px">🔊 اسمع التعليمة مرة ثانية</button>`);
  $('repI').onclick=()=>{sfx.tap();say(L.echo.intro)};
  function card(){const e=ECHO[k];tries=0;const hk=/[ً-ْ]/.test(e.w[1])?2:1;
@@ -341,6 +359,7 @@ function songScreen(){
   <div id="cmp" class="hidden" style="display:flex;gap:10px"><button class="btn ghost" id="mine" style="font-size:19px;min-height:60px">🧒 صوتك</button><button class="btn ghost" id="hers" style="font-size:19px;min-height:60px">👩‍🏫 صوت مريم</button></div>
   <button class="btn ghost hidden" id="mouthBtn" style="font-size:19px;min-height:60px">${L.echo.mouthBtn}</button>
   <div id="mouth" class="hidden" style="background:#fff;border-radius:24px;padding:12px;box-shadow:0 4px 0 #eadcc9;text-align:center">${L.echo.mouthSvg||''}<div style="font-size:18px;line-height:1.6;margin-top:6px">${L.echo.mouthText||''}</div></div>
+  <div id="vfix" class="hidden vfix"></div>
   <div id="pj" class="hidden" style="display:flex;gap:10px"><button class="btn leaf" id="pyes" style="font-size:20px">✓ نطقها صح</button><button class="btn ghost" id="pno" style="font-size:20px">↺ يعيدها</button></div>`;
   $('hear').onclick=()=>{sfx.tap();model()};$('mic').onclick=listen;$('pyes').onclick=()=>{logSpeech(ECHO[k],'',true,1);pass()};$('pno').onclick=()=>{logSpeech(ECHO[k],'',false,1);retry(false,true)};
   $('mine').onclick=()=>{const u=myVoice[k];if(u){hush();const a=new Audio(u);curAu=a;a.play().catch(()=>{})}};$('hers').onclick=()=>{sfx.tap();say(ECHO[k].a)};
@@ -353,7 +372,7 @@ function songScreen(){
  function showJudge(){$('pj').classList.remove('hidden');const p=PJ[pjI++%PJ.length];setGuide(p[0],p[1])}
  function startRec(){try{if(!navigator.mediaDevices||!window.MediaRecorder)return null;const box={chunks:[],mr:null,st:null};
   navigator.mediaDevices.getUserMedia({audio:true}).then(st=>{box.st=st;const mr=new MediaRecorder(st);box.mr=mr;mr.ondataavailable=e=>box.chunks.push(e.data);mr.start()}).catch(()=>{});return box}catch(e){return null}}
- function stopRec(box,idx){return new Promise(res=>{if(!box||!box.mr)return res(false);box.mr.onstop=()=>{try{box.st.getTracks().forEach(t=>t.stop());if(myVoice[idx])URL.revokeObjectURL(myVoice[idx]);myVoice[idx]=URL.createObjectURL(new Blob(box.chunks,{type:box.mr.mimeType||'audio/webm'}));res(true)}catch(e){res(false)}};try{box.mr.stop()}catch(e){res(false)}})}
+ function stopRec(box,idx){return new Promise(res=>{if(!box||!box.mr)return res(false);box.mr.onstop=()=>{try{box.st.getTracks().forEach(t=>t.stop());if(myVoice[idx])URL.revokeObjectURL(myVoice[idx]);myBlob[idx]=new Blob(box.chunks,{type:box.mr.mimeType||'audio/webm'});myVoice[idx]=URL.createObjectURL(myBlob[idx]);res(true)}catch(e){res(false)}};try{box.mr.stop()}catch(e){res(false)}})}
  function listen(){if(listening)return;
   if(!DICT){sfx.tap();listenNative();return}
   hush();let txt='';listening=true;const idx=k;const offF=DICT.onFinal(e=>{txt+=e.text});const offP=DICT.onPartial(e=>{if(e.text)$('heard').textContent='سمعت: '+e.text});
@@ -361,8 +380,7 @@ function songScreen(){
   $('mic').textContent='👂 أسمعك… تكلّم';$('heard').textContent='';
   const reset=()=>{offF();offP();listening=false;if($('mic'))$('mic').textContent='🎤 قُلْها أنت'};
   p.then(()=>{setTimeout(async()=>{try{await DICT.stop()}catch(e){}const hasRec=await stopRec(rec,idx);reset();if(my!==session||idx!==k)return;const t=txt.trim();
-    $('heard').textContent=t?('سمعت: '+t):'ما سمعت شي… قرّب من المايك وتكلّم بصوت أعلى';if(hasRec)$('cmp').classList.remove('hidden');
-    const ok=heardOk(t,ECHO[k].k);if(t)logSpeech(ECHO[k],t,ok);const r=t?letterDiff(t,ECHO[k].k):null;const hz=!t||!r||r.subs.some(x=>x.exp===L.hamzaKey||x.exp==='?');if(ok)pass();else retry(hasRec,hz)},2800)})
+    if(hasRec)$('cmp').classList.remove('hidden');decide(t,hasRec,idx)},2800)})
    .catch(async()=>{await stopRec(rec,idx);reset();if(my===session){DICT=null;listenNative()}});
  }
  async function listenNative(){if(listening)return;listening=true;hush();const idx=k;let txt='';
@@ -375,17 +393,43 @@ function songScreen(){
   if(!mr&&!sr){done();$('heard').textContent='المايك مقفل… فعّل إذن المايك للموقع من إعدادات المتصفح';showJudge();return}
   $('mic').textContent='👂 أسمعك… تكلّم';$('heard').textContent='';
   await sleep(3200);try{sr&&sr.stop()}catch(e){}await sleep(600);
-  let hasRec=false;if(mr){hasRec=await new Promise(res=>{mr.onstop=()=>{try{st.getTracks().forEach(t=>t.stop());if(!chunks.length)return res(false);if(myVoice[idx])URL.revokeObjectURL(myVoice[idx]);myVoice[idx]=URL.createObjectURL(new Blob(chunks,{type:mr.mimeType||'audio/mp4'}));res(true)}catch(e){res(false)}};try{mr.stop()}catch(e){res(false)}})}
+  let hasRec=false;if(mr){hasRec=await new Promise(res=>{mr.onstop=()=>{try{st.getTracks().forEach(t=>t.stop());if(!chunks.length)return res(false);if(myVoice[idx])URL.revokeObjectURL(myVoice[idx]);myBlob[idx]=new Blob(chunks,{type:mr.mimeType||'audio/mp4'});myVoice[idx]=URL.createObjectURL(myBlob[idx]);res(true)}catch(e){res(false)}};try{mr.stop()}catch(e){res(false)}})}
   done();if(my!==session||idx!==k)return;const t=txt.trim();
   if(hasRec)$('cmp').classList.remove('hidden');
-  if(!t){$('heard').textContent=hasRec?'اضغط «صوتك» واسمع نفسك، وقارنه بصوت مريم':'ما سمعت شي… قرّب من المايك وتكلّم بصوت أعلى';showJudge();return}
-  const ok=heardOk(t,ECHO[k].k);logSpeech(ECHO[k],t,ok);const r=letterDiff(t,ECHO[k].k);const hz=!r||r.subs.some(x=>x.exp===L.hamzaKey||x.exp==='?');if(ok)pass();else retry(hasRec,hz)}
+  decide(t,hasRec,idx)}
+ /* تحليل الحركة من التسجيل نفسه (داخل الجهاز) */
+ async function vowelOf(idx){const b=myBlob[idx];if(!b||!window.HVoice)return null;
+  try{const d=await HVoice.decodeBlob(b);const r=HVoice.analyze(d.samples,d.rate);const K=KID();const exp=ECHO[idx].h||'a';const j=HVoice.judgeVowel(r,exp,K.voice);
+   if(r.ok&&r.snr>=HVoice.NOISY_DB)K.voice=HVoice.learn(K.voice,r,exp);save();j.r=r;window.__lastVowel=j;return j}catch(e){return null}}
+ /* الحكم: النص المسموع (حروف) + تحليل الصوت (الحركة) */
+ async function decide(t,hasRec,idx){const e=ECHO[idx];if($('vfix'))$('vfix').classList.add('hidden');
+  $('heard').textContent=t?('سمعت: '+t):'⏳ أحلّل صوتك…';
+  const vj=hasRec?await vowelOf(idx):null;if(my!==session||idx!==k)return;
+  const vw=vj&&vj.status!=='unknown'?{exp:e.h||'a',got:vj.got||e.h||'a',st:vj.status}:null;
+  if(!t&&vj&&vj.status==='unknown'&&(vj.why==='silent'||vj.why==='quiet')){$('heard').textContent='ما سمعت شي… قرّب من المايك وتكلّم بصوت أعلى';if(++tries>=3){showJudge();return}await say('e_a2');return}
+  if(vj&&vj.status==='wrong'){const ok=false;logSpeech(e,t,ok,0,vw);$('heard').textContent=t?('سمعت: '+t):'';vowelFix(vj.got,e.h||'a');return}
+  if(t){const ok=heardOk(t,e.k);logSpeech(e,t,ok,0,vw);$('heard').textContent='سمعت: '+t+(vj&&vj.status==='ok'?' · الحركة ✓':'');const r=letterDiff(t,e.k);const hz=!r||r.subs.some(x=>x.exp===L.hamzaKey||x.exp==='?');if(ok)pass();else retry(hasRec,hz);return}
+  if(vj&&vj.status==='noisy')$('heard').textContent='المكان فيه إزعاج… جرّبوا في مكان أهدأ';
+  else if(vj&&vj.status==='ok')$('heard').textContent='✓ الحركة صحيحة. اضغط «صوتك» وقارنه بصوت مريم';
+  else $('heard').textContent=hasRec?'اضغط «صوتك» واسمع نفسك، وقارنه بصوت مريم':'ما سمعت شي… قرّب من المايك وتكلّم بصوت أعلى';
+  showJudge()}
+ /* تصحيح الحركة فوراً: يوضّح للطفل وش قال ووش الصحيح، بالصوت والشفايف */
+ async function vowelFix(got,exp){tries++;sfx.soft();shakeEl($('wc'));$('pj').classList.add('hidden');
+  const G=sndOf(got),X=sndOf(exp);const box=$('vfix');
+  box.innerHTML=`<div class="vrow"><button class="vbox bad" id="vg"><small>أنت قلت</small>${G?glyph(G.g,58,G.pre):''}${G?lipsSvg(L.lips[G.a]):''}</button><span class="varr">←</span><button class="vbox good" id="vx"><small>الصحيح</small>${X?glyph(X.g,58,X.pre):''}${X?lipsSvg(L.lips[X.a]):''}</button></div>
+   <div class="vtip">انتبه للحركة: <b>${HN[exp]}</b> ${X&&L.lips[X.a]?'— '+L.lips[X.a].t:''}</div>`;
+  box.classList.remove('hidden');box.scrollIntoView({behavior:'smooth',block:'center'});
+  $('vg').onclick=()=>{sfx.tap();if(G)say(G.a)};$('vx').onclick=()=>{sfx.tap();if(X)say(X.a)};
+  setGuide(`انتبهْ للحركة! قُلتَ <b>${G?G.g:''}</b>، والصحيحُ <b>${X?X.g:''}</b>`,null);
+  await say('h_heard');if(my!==session)return;if(G)await say(G.a);if(my!==session)return;await say('h_right');if(my!==session)return;if(X)await say(X.a);if(my!==session)return;
+  if(tries>=3){showJudge();return}
+  await say('e_a3');if(my!==session)return;await say(ECHO[k].a)}
  async function retry(hasRec,hz){tries++;sfx.soft();shakeEl($('wc'));$('pj').classList.add('hidden');if(hz&&L.echo.mouthSvg)$('mouthBtn').classList.remove('hidden');
   if(tries>=3){showJudge();return}
   const g=AG[agI++%AG.length];await setGuide(g[0],g[1]);if(my!==session)return;
   if(hasRec){await say('e_myvoice');if(my!==session)return}
   await say(ECHO[k].a)}
- async function pass(){if(tries===0)first++;sfx.ok();$('mt').children[k].className='ok';$('pj').classList.add('hidden');k++;
+ async function pass(){if(tries===0)first++;sfx.ok();$('mt').children[k].className='ok';$('pj').classList.add('hidden');if($('vfix')&&!$('vfix').classList.contains('hidden')){$('vfix').classList.add('hidden')}k++;
   if(k>=ECHO.length){award('song',first>=ECHO.length-1?3:first>=2?2:1);sfx.star();celebrate();await setGuide(L.echo.done[0],L.echo.done[1]);if(my===session)goNext();return}
   await setGuide(['رائع!','أحسنت!','عملٌ جميل!'][k%3]+' ⭐','praise'+(1+(k%3)));if(my!==session)return;card();setGuide('اسمعِ الكلمة، ثمّ اضغطِ المايك وقُلْها');model()}
  card();say(L.echo.intro).then(()=>{if(my===session)model()});
@@ -613,17 +657,44 @@ function parentScreen(){
  <div class="ucard"><h3>مستوى طفلك في كل مهارة</h3>${skillLevels().map(([n,v])=>`<div class="sk"><span>${n}</span><span class="bar"><b style="width:${Math.round(v*100)}%"></b></span><span style="width:42px;text-align:left">${Math.round(v*100)}%</span></div>`).join('')}</div>
  <div class="ucard"><h3>🏅 شهادة الإتقان</h3>${S.mastered?`اكتب اسم طفلك عشان يطلع في الشهادة:<input value="${(KID().name||'').replace(/"/g,'')}" oninput="setChild(this.value)" placeholder="اسم الطفل" style="width:100%;font:600 20px Baloo;padding:10px 14px;border-radius:14px;border:2px solid #eadcc9;margin:8px 0"><button class="btn leaf" style="font-size:20px;min-height:60px" onclick="certificate()">🖨️ نزّل الشهادة</button><div class="note" id="certMsg"></div>`:'تفتح الشهادة لما يجتاز طفلك تحدّي الإتقان.'}</div>
  ${speechReport()}
- <div class="parent"><b>كيف يشتغل المنهج:</b><br>• الطفل ما ينتقل للحرف اللي بعده إلا إذا جاب ٧ من ٨ في تحدّي الإتقان.<br>• إذا ما نجح، يدلّه على المهارة الأضعف (الشكل، الصوت، الحركات) ويرجعه لها.<br>• بعد الإتقان يرجع الحرف في مراجعة بعد يوم، و٣ أيام، وأسبوع.<br>• من حرف الباء وطالع، كل تحدّي فيه أسئلة من الحروف القديمة كلها.</div>
+ <div class="parent"><b>كيف يشتغل المنهج:</b><br>• الطفل ما ينتقل للحرف اللي بعده إلا إذا جاب ٨٥٪ أو أكثر في تحدّي الإتقان.<br>• إذا ما نجح، يدلّه على المهارة الأضعف (الشكل، الصوت، الحركات) ويرجعه لها.<br>• بعد الإتقان يرجع الحرف في مراجعة بعد يوم، و٣ أيام، وأسبوع.<br>• من حرف الباء وطالع، كل تحدّي فيه أسئلة من الحروف القديمة كلها.</div>
  <button class="btn ghost" style="font-size:18px" onclick="copyRes()">📋 انسخ النتائج</button>
  <button class="btn ghost" style="font-size:18px" id="rst" onclick="resetTap(this)">↺ ابدأ من جديد</button>`);
 }
-function speechReport(){const sp=S.speech;const LN={'ء':'الهمزة (أ / إ)','ا':'الألِف','ر':'الراء','ن':'النون','ب':'الباء','س':'السين','د':'الدال','ذ':'الذال','ص':'الصاد','ع':'العين','زيادة':'حرف زائد'};
+/* كلمات يتعثّر فيها الطفل: آخر محاولة غلط، أو غلط مرتين وأكثر من آخر ٤٠ محاولة وما صحّحها بعدها */
+function troubleWords(){const sp=S.speech;if(!sp||!sp.log)return [];const by={};
+ sp.log.slice(-40).forEach(x=>{if(!x.k)return;const o=by[x.k]=by[x.k]||{k:x.k,w:x.w,bad:0,last:true,streak:0};if(x.ok){o.streak++}else{o.bad++;o.streak=0}o.last=x.ok});
+ return Object.values(by).filter(o=>o.bad&&o.streak<2&&L.words.some(w=>w.k===o.k)).sort((p,q)=>q.bad-p.bad).slice(0,4)}
+function speechReport(){const sp=S.speech;const LN={'ء':'الهمزة (أ / إ)','ا':'الألِف','ر':'الراء','ن':'النون','ب':'الباء','س':'السين','د':'الدال','ذ':'الذال','ص':'الصاد','ع':'العين','ق':'القاف','زيادة':'حرف زائد'};
  const TIP={'ء':'الهمزة تطلع من أقصى الحلق: وقفة خفيفة ثم صوت. إذا طلعت «ع» فالطفل يضغط حلقه زيادة؛ خلّوه يقولها بهدوء، وشوفوا معه رسم المخرج في محطة «اسمع وردّد».','ر':'الراء: طرف اللسان يرتجف خلف الأسنان العليا. كثير من الأطفال يقلبونها «ل» أو «ي» وهذا طبيعي في هذا العمر، تدرّبوا عليها بالكلمات.','ذ':'الذال: طرف اللسان يطلع شوي بين الأسنان. لو قالها «ز» أو «د» علّموه يطلع لسانه شوي.','ص':'الصاد: مثل السين لكن بتفخيم (الفم مدوّر شوي).','س':'السين: الأسنان قريبة والهواء يطلع من بينها. لو قالها «ث» يكون اللسان طالع.'};
- if(!sp||!sp.n)return `<div class="parent" style="background:#eef8ff;border-color:var(--sky)"><b>🗣️ ملاحظات النطق:</b><br>ما فيه بيانات بعد. تتسجل لما يتدرب الطفل في محطة «اسمع وردّد».</div>`;
- const iss=Object.entries(sp.issues||{}).sort((a,b)=>b[1].n-a[1].n);
+ // نصائح أخطاء الحركات: المطلوب > اللي قاله
+ const HT={a:'الفتحة: الفم مفتوح واسع (مثل التثاؤب الصغير)',u:'الضمّة: الشفايف مدوّرة ومتقدّمة (مثل البوسة)',i:'الكسرة: الشفايف مشدودة مثل الابتسامة'};
+ const box=c=>`<div class="parent" style="background:#eef8ff;border-color:var(--sky)"><b>🗣️ تحليل النطق</b>${c}</div>`;
+ if(!sp||!sp.n)return box(`<br>ما فيه بيانات بعد. يبدأ التحليل أول ما يتدرّب الطفل في محطة «اسمع وردّد»: نسجّل صوته ونحلّله داخل الجهاز (ما يطلع التسجيل لأي مكان).`);
  const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- return `<div class="parent" style="background:#eef8ff;border-color:var(--sky)"><b>🗣️ ملاحظات النطق:</b><br>عدد المحاولات: ${sp.n}، الصحيح منها: ${sp.ok}.${iss.length?iss.map(([k,v])=>{const word=k.startsWith('*');const nm=word?`كلمة «${esc(k.slice(1))}»`:k==='زيادة'?'إضافة حرف في آخر الكلمة أو وسطها':`حرف ${esc(LN[k]||k)}`;return `<div style="margin-top:8px;padding-top:8px;border-top:1px dashed #b9dcf3">⚠️ <b>${nm}</b>: ${v.n} مرة<br><span style="opacity:.8">${v.ex.map(esc).join('، ')}</span>${!word&&TIP[k]?`<br>💡 ${TIP[k]}`:''}</div>`}).join(''):'<br>✅ ما لاحظنا مشاكل في النطق حتى الآن.'}
- <div style="margin-top:8px;font-size:14px;opacity:.75">التحليل يقارن الكلمة اللي سمعها البرنامج بالكلمة الصحيحة حرف حرف. إذا تكرر نفس الخطأ مع حروف كثيرة، الأفضل استشارة أخصائي نطق.</div></div>`}
+ const pc=(a,b)=>b?Math.round(100*a/b):0;
+ const lg=sp.log||[];const half=Math.min(10,lg.length>>1);const early=lg.slice(0,half),late=lg.slice(-half);
+ const acc=x=>x.length?x.filter(y=>y.ok).length/x.length:0;const dlt=half>=3?Math.round(100*(acc(late)-acc(early))):null;
+ let h=`<div class="sk" style="margin-top:8px"><span>دقة النطق</span><span class="bar"><b style="width:${pc(sp.ok,sp.n)}%"></b></span><span style="width:42px;text-align:left">${pc(sp.ok,sp.n)}%</span></div>
+ <div style="font-size:15px;opacity:.85">${AD(sp.n)} محاولة، الصحيح منها ${AD(sp.ok)}${dlt!==null?` · ${dlt>0?'📈 تحسّن '+AD(dlt)+'٪ من أول التدريب':dlt<0?'📉 نزل '+AD(-dlt)+'٪ — يحتاج تشجيع ومراجعة':'➖ ثابت'}`:''}</div>`;
+ // الحركات
+ const vw=sp.vw||{};const vk=['a','u','i'].filter(k=>vw[k]);
+ if(vk.length)h+=`<div style="margin-top:10px"><b>نطق الحركات</b> <span style="font-size:13px;opacity:.7">(من تحليل صوت الطفل)</span>${vk.map(k=>`<div class="sk"><span>${HN[k]} ${sndOf(k)?sndOf(k).g:''}</span><span class="bar"><b style="width:${pc(vw[k][1],vw[k][0])}%"></b></span><span style="width:42px;text-align:left">${pc(vw[k][1],vw[k][0])}%</span></div>`).join('')}</div>`;
+ // آخر ٧ أيام
+ const days=Object.entries(sp.days||{}).sort().slice(-7);
+ if(days.length>=2)h+=`<div style="margin-top:10px"><b>آخر ${AD(days.length)} أيام</b><div class="trend">${days.map(([d,v])=>`<i style="height:${Math.max(4,pc(v[1],v[0]))}%"><b>${pc(v[1],v[0])}%</b></i>`).join('')}</div><div class="trendx">${days.map(([d])=>`<span>${new Date(d).toLocaleDateString('ar-SA',{weekday:'short'})}</span>`).join('')}</div></div>`;
+ // الملاحظات
+ const iss=Object.entries(sp.issues||{}).sort((a,b)=>b[1].n-a[1].n).slice(0,5);
+ h+=iss.length?iss.map(([k,v])=>{let nm,tip='';
+   if(k.startsWith('h:')){const [ex,gt]=k.slice(2).split('>');nm=`يقول «${sndOf(gt)?sndOf(gt).g:gt}» (${HN[gt]}) بدل «${sndOf(ex)?sndOf(ex).g:ex}» (${HN[ex]})`;tip=HT[ex]+'. قولوها قدّامه ببطء، وخلّوه يشوف شكل فمكم.'}
+   else if(k.startsWith('*')){nm=`كلمة «${esc(k.slice(1))}» ما انسمعت واضحة`}
+   else if(k==='زيادة'){nm='يضيف حرف في الكلمة'}
+   else{nm=`حرف ${esc(LN[k]||k)}`;tip=TIP[k]||''}
+   return `<div style="margin-top:8px;padding-top:8px;border-top:1px dashed #b9dcf3">⚠️ <b>${nm}</b>: ${AD(v.n)} ${v.n>2&&v.n<11?'مرات':'مرة'}<br><span style="opacity:.8">${v.ex.map(esc).join('، ')}</span>${tip?`<br>💡 ${tip}`:''}</div>`}).join(''):'<br>✅ ما لاحظنا أخطاء نطق حتى الآن.';
+ const tw=troubleWords();
+ if(tw.length)h+=`<div style="margin-top:10px;padding-top:8px;border-top:1px dashed #b9dcf3"><b>🎯 كلمات تحتاج تدريب:</b> ${tw.map(x=>'«'+esc(x.w)+'»').join('، ')}<button class="btn leaf" style="font-size:19px;min-height:58px;margin-top:8px" onclick="practice()">🎯 تمرين نطق على هذي الكلمات</button></div>`;
+ h+=`<div style="margin-top:8px;font-size:13px;opacity:.75">كيف نحلّل: نقارن الكلمة اللي انسمعت بالصحيحة حرف حرف، ونحلّل ترددات صوت الطفل نفسه عشان نعرف الحركة (فتحة/ضمّة/كسرة). التحليل يتعلّم صوت طفلك ويدق أكثر مع كل محاولة، وما يصحّح إلا إذا كان واثق. التسجيل يبقى داخل جهازك. إذا تكرر نفس الخطأ لفترة طويلة، الأفضل استشارة أخصائي نطق.</div>`;
+ return box(h)}
 function resetTap(b){if(b.dataset.sure){KID().letters[L.id]=blank();useLetter(L.id);go('map')}else{b.dataset.sure=1;b.textContent='متأكد؟ اضغط مرة ثانية'}}
 function copyRes(){const t=JSON.stringify({stars:S.stars,tests:S.tests,mins:Math.round(S.secs/60),mastered:!!S.mastered});try{navigator.clipboard.writeText(t).then(()=>alertSoft('انتسخت ✅'),()=>alertSoft(t))}catch(e){alertSoft(t)}}
 function alertSoft(t){const b=document.querySelector('.parent');if(b)b.insertAdjacentHTML('afterend',`<p class="note" style="word-break:break-all">${t}</p>`)}
