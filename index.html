@@ -184,7 +184,7 @@ html,body{margin:0;height:100%;background:var(--cream);color:var(--navy);font-fa
 <script>
 "use strict";
 const A=n=>`assets/${n}.png`;
-const IMG={rabbit:'1f407',lion:'1f981',pine:'1f34d',octo:'1f419',ear:'1f442',duck:'1f986',apple:'1f34e',fish:'1f41f',cat:'1f408',banana:'1f34c',owl:'1f989',star:'2b50',trophy:'1f3c6',lock:'1f512',house:'1f3e0',spark:'2728',tree:'1f333',finger:'1f446',carrot:'1f955',search:'1f50d',mic:'1f3a4',book:'1f4d6',game:'1f3ae',target:'1f3af'};
+const IMG={rabbit:'1f407',lion:'1f981',pine:'1f34d',octo:'1f419',ear:'1f442',duck:'1f986',apple:'1f34e',fish:'1f41f',cat:'1f408',banana:'1f34c',owl:'1f989',star:'2b50',trophy:'1f3c6',lock:'1f512',house:'1f3e0',spark:'2728',tree:'1f333',finger:'1f446',carrot:'1f955',search:'1f50d',mic:'1f3a4',book:'1f4d6',game:'1f3ae',target:'1f3af',nose:'1f443',teeth:'1f9b7',teapot:'1fad6',mom:'1f469-1f37c',ambulance:'1f691'};
 /* بنك كلمات عام للمشتّتات: كلمات تبدأ بحروف ثانية (f = أول حرف) */
 const BANK=[{w:'بطّة',i:'duck',a:'w_batta',f:'ب'},{w:'تفّاحة',i:'apple',a:'w_tuffaha',f:'ت'},{w:'سمكة',i:'fish',a:'w_samaka',f:'س'},{w:'قطّة',i:'cat',a:'w_qitta',f:'ق'},{w:'موز',i:'banana',a:'w_mawz',f:'م'}];
 
@@ -271,7 +271,7 @@ function mapScreen(){
  say(g[1]);
 }
 function openLetter(id){if(!HLX[id])return;sfx.tap();useLetter(id);go('map')}window.openLetter=openLetter;
-function lockedTap(i){sfx.soft();const soon=letterState(i)==='soon'&&mastered(ORDER[i-1][0]);setGuide(soon&&i===1?'حرفُ الباءِ قادمٌ قريباً':soon?'هذا الحرفُ قادمٌ قريباً':'هذا الحرفُ يُفتَحُ عندما تُتقِنُ الحرفَ الذي قبلَه',soon&&i===1?'lock_b':soon?null:'lock_x')}
+function lockedTap(i){sfx.soft();const soon=letterState(i)==='soon'&&mastered(ORDER[i-1][0]);setGuide(soon&&i===1?'حرفُ الباءِ قادمٌ قريباً':soon?'هذا الحرفُ قادمٌ قريباً':'هذا الحرفُ يُفتَحُ عندما تُتقِنُ الحرفَ الذي قبلَه',soon&&i===1?'lock_b':soon?'lock_soon':'lock_x')}
 
 /* ---------- شكل الحرف بالحركة (pre = جزء بدون تلوين مثل م في «مَا») ---------- */
 const glyph=(g,sz,pre)=>{pre=pre||'';const rest=pre&&g.startsWith(pre)?g.slice(pre.length):g;return `<span style="display:inline-block;font-size:${sz}px;line-height:1.75;padding-top:.12em">${pre&&rest!==g?pre:''}<span style="color:var(--coral)">${rest}</span></span>`};
@@ -283,8 +283,8 @@ function soundsScreen(){
  h(`${topBar('تمرين الأصوات')}${guide('اسمعِ الصوت، ثمّ اضغطْ على شكلِه الصحيح')}
  <div class="meter" id="mt">${Array.from({length:NEED},()=>'<i></i>').join('')}</div>
  <div id="gc" style="display:grid;grid-template-columns:1fr 1fr;gap:12px"></div>
- <button class="btn sky" id="rep">🔊 اسمع الصوت مرة ثانية</button>`);
- $('rep').onclick=()=>{sfx.tap();if(cur)say(cur.a)};
+ <button class="btn sky" id="rep">🔊 اسمع مرة ثانية</button>`);
+ $('rep').onclick=async()=>{sfx.tap();await say(L.snd.q);if(my===session&&cur)say(cur.a)};
  async function round(){if(my!==session)return;cur=queue.shift();busy=false;
   $('gc').style.gridTemplateColumns='repeat(3,minmax(0,1fr))';$('gc').innerHTML=shuffle(SND3).map(x=>`<button class="card" data-a="${x.a}" style="aspect-ratio:auto;min-height:150px;font-weight:800;line-height:1.2;overflow:hidden">${glyph(x.g,68,x.pre)}</button>`).join('');
   [...$('gc').children].forEach(c=>c.onclick=()=>pick(c));
@@ -302,6 +302,8 @@ function soundsScreen(){
  round();
 }
 const $=id=>document.getElementById(id);
+// يختار كلمات موزّعة على الحركات (فتحة/ضمة/كسرة) بالتناوب، عشان كل جولة فيها تنويع
+function pickBalanced(ws,n){const g={};shuffle(ws).forEach(w=>(g[w.h||'a']=g[w.h||'a']||[]).push(w));const ks=shuffle(Object.keys(g));const out=[];while(out.length<n&&ks.some(k=>g[k].length))ks.forEach(k=>{if(out.length<n&&g[k].length)out.push(g[k].shift())});return out}
 
 /* ---------- 2) النشيد ---------- */
 function idb(){return new Promise((res,rej)=>{try{const r=indexedDB.open('huroof',1);r.onupgradeneeded=()=>r.result.createObjectStore('rec');r.onsuccess=()=>res(r.result);r.onerror=()=>rej()}catch(e){rej()}})}
@@ -327,9 +329,10 @@ function logSpeech(e,heard,ok,byParent){S.speech=S.speech||{n:0,ok:0,log:[],issu
  save()}
 function songScreen(){
  const my=++session;let k=0,tries=0,first=0,listening=false;const myVoice={};
- const ECHO=L.words.slice(0,6).map(x=>({...x,w:x.d||x.w}));
+ const ECHO=pickBalanced(L.words,6).map(x=>({...x,w:x.d||x.w}));
  h(`${topBar('اسمع وردّد')}${guide('اسمعِ الكلمة، ثمّ اضغطِ المايك وقُلْها بصوتٍ عالٍ')}
- <div class="meter" id="mt">${ECHO.map(()=>'<i></i>').join('')}</div><div id="ec"></div>`);
+ <div class="meter" id="mt">${ECHO.map(()=>'<i></i>').join('')}</div><div id="ec"></div><button class="btn ghost" id="repI" style="font-size:18px;min-height:56px">🔊 اسمع التعليمة مرة ثانية</button>`);
+ $('repI').onclick=()=>{sfx.tap();say(L.echo.intro)};
  function card(){const e=ECHO[k];tries=0;const hk=/[ً-ْ]/.test(e.w[1])?2:1;
   $('ec').innerHTML=`<div id="wc" style="background:#fff;border-radius:28px;box-shadow:0 5px 0 #e8d9c6;padding:14px;text-align:center"><img src="${A(IMG[e.i])}" style="width:130px;height:130px" alt=""><div style="font-size:48px;font-weight:800;margin-top:4px"><span style="color:var(--coral)">${e.w.slice(0,hk)}</span>${e.w.slice(hk)}</div></div>
   <button class="btn sky" id="hear">🔊 اسمع الكلمة</button>
